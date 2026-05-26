@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bookmark Saver</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f0f2f5;
+      color: #1a1a1a;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 1.5rem;
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #2d2d2d;
+    }
+
+    #app {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    form {
+      background: #fff;
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #666;
+      display: block;
+      margin-bottom: 0.3rem;
+    }
+
+    input[type="url"],
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      transition: border-color 0.15s;
+      background: #fafafa;
+    }
+
+    input[type="url"]:focus,
+    input[type="text"]:focus,
+    select:focus {
+      outline: none;
+      border-color: #5b6af0;
+      background: #fff;
+    }
+
+    #new-category-wrapper {
+      display: none;
+    }
+
+    button[type="submit"] {
+      margin-top: 0.3rem;
+      padding: 0.7rem;
+      background: #5b6af0;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    button[type="submit"]:hover { background: #4a59e0; }
+
+    h2 {
+      margin: 2rem 0 0.75rem;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #444;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    #bookmark-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .bookmark-card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .bookmark-info { flex: 1; min-width: 0; }
+
+    .bookmark-name {
+      font-weight: 600;
+      font-size: 0.95rem;
+      margin-bottom: 0.25rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bookmark-url {
+      font-size: 0.8rem;
+      color: #5b6af0;
+      text-decoration: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: block;
+    }
+
+    .bookmark-url:hover { text-decoration: underline; }
+
+    .bookmark-category {
+      display: inline-block;
+      margin-top: 0.4rem;
+      padding: 0.15rem 0.55rem;
+      background: #eef0ff;
+      color: #5b6af0;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #bbb;
+      font-size: 1.1rem;
+      padding: 0.1rem 0.2rem;
+      line-height: 1;
+      flex-shrink: 0;
+      transition: color 0.15s;
+    }
+
+    .delete-btn:hover { color: #e05252; }
+
+    .edit-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #bbb;
+      font-size: 1rem;
+      padding: 0.1rem 0.2rem;
+      line-height: 1;
+      flex-shrink: 0;
+      transition: color 0.15s;
+    }
+
+    .edit-btn:hover { color: #5b6af0; }
+
+    .bookmark-name-input {
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: 1.5px solid #5b6af0;
+      border-radius: 6px;
+      padding: 0.15rem 0.4rem;
+      width: 100%;
+      outline: none;
+      background: #fff;
+    }
+
+    .category-group { margin-bottom: 1.5rem; }
+
+    .category-group h3 {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #888;
+      margin-bottom: 0.5rem;
+      padding-bottom: 0.3rem;
+      border-bottom: 1.5px solid #e8e8e8;
+    }
+
+    .category-group ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    #search-filter {
+      margin: 1.5rem 0 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    #search-input {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+      transition: border-color 0.15s;
+    }
+
+    #search-input:focus {
+      outline: none;
+      border-color: #5b6af0;
+    }
+
+    #filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .filter-pill {
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      border: 1.5px solid #ddd;
+      background: #fff;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #666;
+      transition: all 0.15s;
+    }
+
+    .filter-pill:hover { border-color: #5b6af0; color: #5b6af0; }
+
+    .filter-pill.active {
+      background: #5b6af0;
+      border-color: #5b6af0;
+      color: #fff;
+    }
+
+    #empty-state {
+      text-align: center;
+      color: #aaa;
+      font-size: 0.9rem;
+      padding: 1.5rem 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h1>Bookmark Saver</h1>
+
+    <form id="bookmark-form">
+      <div>
+        <label for="url">URL</label>
+        <input type="url" id="url" placeholder="https://example.com" required />
+      </div>
+
+      <div>
+        <label for="name">Name</label>
+        <input type="text" id="name" placeholder="My favourite article" required />
+      </div>
+
+      <div>
+        <label for="category-select">Category</label>
+        <select id="category-select"></select>
+      </div>
+
+      <div id="new-category-wrapper">
+        <label for="new-category">New category name</label>
+        <input type="text" id="new-category" placeholder="e.g. Design" />
+      </div>
+
+      <button type="submit">Save Bookmark</button>
+    </form>
+
+    <h2>Saved Bookmarks</h2>
+    <div id="search-filter">
+      <input type="text" id="search-input" placeholder="Search by name or category…" />
+      <div id="filter-pills"></div>
+    </div>
+    <div id="bookmark-list"></div>
+    <p id="empty-state">No bookmarks yet.</p>
+  </div>
+
+  <script>
+    const form = document.getElementById('bookmark-form');
+    const urlInput = document.getElementById('url');
+    const nameInput = document.getElementById('name');
+    const categorySelect = document.getElementById('category-select');
+    const newCategoryWrapper = document.getElementById('new-category-wrapper');
+    const newCategoryInput = document.getElementById('new-category');
+    const bookmarkList = document.getElementById('bookmark-list');
+    const emptyState = document.getElementById('empty-state');
+    const searchInput = document.getElementById('search-input');
+    const filterPills = document.getElementById('filter-pills');
+
+    const ADD_NEW = '__add_new__';
+    let activeFilter = null;
+
+    function loadCategories() {
+      return JSON.parse(localStorage.getItem('categories') || '[]');
+    }
+
+    function saveCategories(cats) {
+      localStorage.setItem('categories', JSON.stringify(cats));
+    }
+
+    function loadBookmarks() {
+      return JSON.parse(localStorage.getItem('bookmarks') || '[]');
+    }
+
+    function saveBookmarks(bms) {
+      localStorage.setItem('bookmarks', JSON.stringify(bms));
+    }
+
+    function buildCategoryDropdown() {
+      const cats = loadCategories();
+      categorySelect.innerHTML = '';
+
+      if (cats.length === 0) {
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = 'No categories yet — add one below';
+        placeholder.disabled = true;
+        placeholder.selected = true;
+        categorySelect.appendChild(placeholder);
+      } else {
+        cats.forEach(cat => {
+          const opt = document.createElement('option');
+          opt.value = cat;
+          opt.textContent = cat;
+          categorySelect.appendChild(opt);
+        });
+      }
+
+      const addOpt = document.createElement('option');
+      addOpt.value = ADD_NEW;
+      addOpt.textContent = '＋ Add new category';
+      categorySelect.appendChild(addOpt);
+    }
+
+    function buildFilterPills() {
+      const cats = loadCategories();
+      filterPills.innerHTML = '';
+
+      const allPill = document.createElement('button');
+      allPill.type = 'button';
+      allPill.className = 'filter-pill' + (activeFilter === null ? ' active' : '');
+      allPill.textContent = 'All';
+      allPill.addEventListener('click', () => { activeFilter = null; buildFilterPills(); renderBookmarks(); });
+      filterPills.appendChild(allPill);
+
+      cats.forEach(cat => {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'filter-pill' + (activeFilter === cat ? ' active' : '');
+        pill.textContent = cat;
+        pill.addEventListener('click', () => { activeFilter = cat; buildFilterPills(); renderBookmarks(); });
+        filterPills.appendChild(pill);
+      });
+    }
+
+    function renderBookmarks() {
+      const query = searchInput.value.trim().toLowerCase();
+      let bookmarks = loadBookmarks();
+      bookmarkList.innerHTML = '';
+
+      let visible = bookmarks.map((bm, i) => ({ bm, i })).filter(({ bm }) => {
+        const matchesSearch = !query ||
+          bm.name.toLowerCase().includes(query) ||
+          (bm.category || '').toLowerCase().includes(query);
+        const matchesFilter = activeFilter === null || bm.category === activeFilter;
+        return matchesSearch && matchesFilter;
+      });
+
+      if (visible.length === 0) {
+        emptyState.style.display = 'block';
+        return;
+      }
+
+      emptyState.style.display = 'none';
+
+      const groups = new Map();
+      visible.forEach(({ bm, i }) => {
+        const key = bm.category || 'Uncategorised';
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push({ bm, i });
+      });
+
+      groups.forEach((items, groupName) => {
+        const section = document.createElement('section');
+        section.className = 'category-group';
+
+        const heading = document.createElement('h3');
+        heading.textContent = groupName;
+        section.appendChild(heading);
+
+        const ul = document.createElement('ul');
+        items.forEach(({ bm, i }) => {
+          const li = document.createElement('li');
+          li.className = 'bookmark-card';
+          li.innerHTML = `
+            <div class="bookmark-info">
+              <div class="bookmark-name" title="${escapeHtml(bm.name)}">${escapeHtml(bm.name)}</div>
+              <a class="bookmark-url" href="${escapeHtml(bm.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(bm.url)}">${escapeHtml(bm.url)}</a>
+            </div>
+            <button class="edit-btn" data-index="${i}" title="Edit name">✎</button>
+            <button class="delete-btn" data-index="${i}" title="Delete">✕</button>
+          `;
+          ul.appendChild(li);
+        });
+
+        section.appendChild(ul);
+        bookmarkList.appendChild(section);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    categorySelect.addEventListener('change', () => {
+      if (categorySelect.value === ADD_NEW) {
+        newCategoryWrapper.style.display = 'block';
+        newCategoryInput.required = true;
+        newCategoryInput.focus();
+      } else {
+        newCategoryWrapper.style.display = 'none';
+        newCategoryInput.required = false;
+        newCategoryInput.value = '';
+      }
+    });
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+
+      let category = categorySelect.value;
+
+      if (category === ADD_NEW) {
+        const newCat = newCategoryInput.value.trim();
+        if (!newCat) {
+          newCategoryInput.focus();
+          return;
+        }
+        const cats = loadCategories();
+        if (!cats.includes(newCat)) {
+          cats.push(newCat);
+          saveCategories(cats);
+        }
+        category = newCat;
+        buildCategoryDropdown();
+        categorySelect.value = newCat;
+        newCategoryWrapper.style.display = 'none';
+        newCategoryInput.required = false;
+        newCategoryInput.value = '';
+      }
+
+      const bookmarks = loadBookmarks();
+      bookmarks.push({ url: urlInput.value.trim(), name: nameInput.value.trim(), category });
+      saveBookmarks(bookmarks);
+      form.reset();
+      buildCategoryDropdown();
+      buildFilterPills();
+      renderBookmarks();
+    });
+
+    bookmarkList.addEventListener('click', e => {
+      const deleteBtn = e.target.closest('.delete-btn');
+      if (deleteBtn) {
+        const idx = Number(deleteBtn.dataset.index);
+        const bookmarks = loadBookmarks();
+        bookmarks.splice(idx, 1);
+        saveBookmarks(bookmarks);
+        renderBookmarks();
+        return;
+      }
+
+      const editBtn = e.target.closest('.edit-btn');
+      if (editBtn) {
+        const idx = Number(editBtn.dataset.index);
+        const nameEl = editBtn.closest('.bookmark-card').querySelector('.bookmark-name');
+        const currentName = nameEl.textContent;
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'bookmark-name-input';
+        input.value = currentName;
+        nameEl.replaceWith(input);
+        editBtn.style.display = 'none';
+        input.focus();
+        input.select();
+
+        function commit() {
+          const newName = input.value.trim();
+          if (newName && newName !== currentName) {
+            const bookmarks = loadBookmarks();
+            bookmarks[idx].name = newName;
+            saveBookmarks(bookmarks);
+          }
+          renderBookmarks();
+        }
+
+        input.addEventListener('keydown', e => {
+          if (e.key === 'Enter') commit();
+          if (e.key === 'Escape') renderBookmarks();
+        });
+        input.addEventListener('blur', commit);
+      }
+    });
+
+    searchInput.addEventListener('input', renderBookmarks);
+
+    buildCategoryDropdown();
+    buildFilterPills();
+    renderBookmarks();
+  </script>
+</body>
+</html>
